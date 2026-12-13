@@ -142,3 +142,7 @@ tests/                 synthetic checks
   year      = {2027}
 }
 ```
+
+## License
+
+MIT, see [LICENSE](LICENSE).

@@ -6,7 +6,7 @@ vermis outline, balanced over gestational age (GA) at birth.
 * Candidates: rows of the plane-review CSV whose user_label contains
   "mid_saggital" (spelling as in the review tool).
 * GA at birth is parsed from the original DICOM PatientID
-  (e.g. "NB-Pat.004-SSW28+1-LT1" -> 28 + 1/7 weeks) and binned in 2-week
+  (e.g. "NB-Pat.XXX-SSW28+1-LT1" -> 28 + 1/7 weeks) and binned in 2-week
   bins.
 * Round-robin over the bins (random bin order each round, seed 42); a
   candidate without a usable manual outline is replaced by the next

@@ -1,0 +1,32 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "vermis-height"
+version = "1.0.0"
+description = "Automated neonatal vermis height measurement on midsagittal cranial ultrasound (BVM 2027)"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "numpy>=1.26",
+    "scipy>=1.11",
+    "pandas>=2.1",
+    "opencv-python-headless>=4.8",
+    "pydicom>=2.4",
+    "nibabel>=5.0",
+    "SimpleITK>=2.3",
+    "pycpd>=2.0",
+    "matplotlib>=3.8",
+]
+
+[project.optional-dependencies]
+nnunet = ["nnunetv2>=2.5", "torch>=2.1"]
+test = ["pytest>=7"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]

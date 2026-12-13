@@ -1,0 +1,21 @@
+# Environment the paper results were computed with (Python 3.11).
+name: vermis-height
+channels:
+  - conda-forge
+dependencies:
+  - python=3.11
+  - pip
+  - pip:
+      - numpy==2.4.6
+      - scipy==1.17.1
+      - pandas==3.0.5
+      - opencv-python-headless==5.0.0.93
+      - pydicom==3.0.2
+      - nibabel==5.4.2
+      - SimpleITK==2.5.6
+      - pycpd==2.0.0
+      - matplotlib==3.11.1
+      - nnunetv2==2.8.1
+      - torch==2.13.0
+      - pytest
+      - -e .

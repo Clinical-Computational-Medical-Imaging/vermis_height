@@ -1,0 +1,20 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+build/
+dist/
+
+# Local configuration and outputs
+configs/paths.sh
+results/
+outputs/
+
+# Never commit image data, label maps, models or observer workspaces
+*.dcm
+*.nii
+*.nii.gz
+*.npz
+*.pth
+*.iws

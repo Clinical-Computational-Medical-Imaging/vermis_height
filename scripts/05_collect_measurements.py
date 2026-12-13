@@ -14,6 +14,7 @@ Per image (sample id = SeriesDescription of the study DICOM, "001" ...):
     <rater>, <rater>_x0_mm... each observer's line (ImFusion workspaces)
     chord                     centroid chord on the nnU-Net mask
     chord_manual_seg          centroid chord on the manual outline
+    longest, parallel         the "longest line" variants (nnU-Net mask)
     area_mm2, pca_angle_deg   nnU-Net mask
     dice, hd95_mm             nnU-Net vs manual outline
 
@@ -100,7 +101,8 @@ def main():
     d, raters = load_raters(args.raters)
 
     d = d.merge(load_chord_csv(args.chord_nnunet, {
-        "sample_id": "sample_id", "height_mm": "chord", "area_mm2": "area_mm2", "pca_angle_deg": "pca_angle_deg",
+        "sample_id": "sample_id", "height_mm": "chord", "height_longest_mm": "longest",
+        "height_longest_parallel_mm": "parallel", "area_mm2": "area_mm2", "pca_angle_deg": "pca_angle_deg",
         "label_path": "chord_label_path",
     }), on="sample_id", how="left")
 

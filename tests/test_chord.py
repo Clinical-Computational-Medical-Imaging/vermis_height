@@ -49,12 +49,14 @@ def test_axis_is_limited_to_window():
     mask = ellipse_mask((300, 300), (150, 150), (20, 80), 40)
     A, t = dicom_affine((0.1, 0.1))
 
-    r = measure_vermis(mask, A, t)
+    limited = measure_vermis(mask, A, t, max_axis_angle=20)
+    free = measure_vermis(mask, A, t, max_axis_angle=None)
 
-    assert r["axis_clamped"]
-    assert abs(r["pca_angle_deg"]) == pytest.approx(40, abs=1.5)
-    # shorter than the 16 mm long axis, longer than the 4 mm short axis
-    assert 4.0 < r["height_mm"] < 15.5
+    assert limited["axis_clamped"]
+    assert abs(limited["pca_angle_deg"]) == pytest.approx(40, abs=1.5)
+    assert free["height_mm"] == pytest.approx(16.0, abs=0.3)
+    assert limited["height_mm"] < free["height_mm"]
+
 
 def test_largest_component_fills_holes():
 

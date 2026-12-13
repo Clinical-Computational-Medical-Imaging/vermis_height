@@ -78,12 +78,12 @@ cp configs/paths.example.sh configs/paths.sh   # set the paths
 | 1 | `01_prepare_nnunet_dataset.py` | 2.3 | nnU-Net raw dataset: all midsagittal images with a manual vermis outline (739 images, 98 infants), each image written onto the grid of its label; random 80/20 split **at image level** (seed 42). |
 | 2 | `02_train_nnunet.sh` | 2.3 | `nnUNetv2_plan_and_preprocess` + `nnUNetv2_train <id> 2d all` (default 2D configuration). |
 | 3 | `03_segment_nnunet.py` | 2.3 | Inference on the study images (`checkpoint_best.pth`, fold `all`). |
-| 4 | `04_measure_centroid_chord.py` | 2.4, 3.3 | Centroid chord (and variants) on the nnU-Net masks, on the manual outlines, and for axis windows of 10–90°. |
+| 4 | `04_measure_centroid_chord.py` | 2.4 | Centroid chord (principal axis within ±20° of the vertical) on the nnU-Net masks and on the manual outlines. |
 | 5 | `05_collect_measurements.py` | 2.2 | Reads the observers' lines, joins all measurements, infant ID, GA at birth, postmenstrual age, nnU-Net split, Dice and HD95 into `per_image.csv`; keeps the images measured by every observer (96). |
 | 6 | `06_build_shape_model.py` | 2.5 | SSM: crop + resize to 224 × 224, CPD correspondence (100 landmarks, 400 border points, α = 4, β = 2, residual ≤ 1 px), GPA + PCA. |
 | 7 | `07_fit_shape_model.py` | 2.5 | Fits the SSM to the nnU-Net masks (rigid CPD from 12 start rotations, deformable CPD, ASM fit with ±3 SD), VH = landmarks 15–60. |
 | 8 | `08_ssm_landmark_bias.py` | 3.3 | Landmark pair vs centroid chord on the manual correspondence landmarks (origin of the SSM bias). |
-| 9 | `09_statistics.py` | 2.6, 3 | All numbers: Tab. 1, inter-observer benchmark (mean pairwise, leave-one-out, pairwise), variants, axis window, age, area. Writes `tables/*.csv` and `summary.md`. |
+| 9 | `09_statistics.py` | 2.6, 3 | All numbers: Tab. 1, inter-observer benchmark (mean pairwise, leave-one-out, pairwise), age, area. Writes `tables/*.csv` and `summary.md`. |
 | 10 | `10_figures.py` | Fig. 1, 2 | Paper figures and supplementary figures (PNG + PDF). |
 
 ### Statistics in brief
@@ -97,7 +97,7 @@ the full original patient ID (`NB-Pat.xxx-SSWyy+z-LTn`).
 
 ```
 src/vermis_height/
-    chord.py           centroid-chord rule and variants
+    chord.py           centroid-chord rule
     io.py              DICOM / NIfTI reading, spacing, affine conventions
     imfusion.py        observer lines from ImFusion workspaces
     metrics.py         Dice, HD95
@@ -112,14 +112,6 @@ tests/                 synthetic checks
 
 * **Determinism.** The centroid chord is deterministic. Re-running step 4 on the nnU-Net masks of the
   paper reproduces all centroid-chord values exactly (verified on the 99 study masks).
-* **Known deviation (`--legacy-reach`).** The version used for the paper walked each measurement line
-  only up to the largest single coordinate of the mask (+1 mm) from the centroid. For axes far from the
-  vertical this could cut a line short. Within the ±20° window of the paper the centroid chord is not
-  affected (identical results on all study images). It is fixed in this repository; it changes the
-  "longest line parallel to the axis" variant for one study image (+0.17 mm) and, in the axis-window
-  analysis, the centroid chord of 2 images at ±30°/±33° and 4 images at ±45°/free axis (by at most
-  0.35 mm). `LEGACY=1 ./run_pipeline.sh` (or `--legacy-reach` in step 4) reproduces the paper version
-  bit for bit.
 * **Study image selection** (step 0) is deterministic given the review CSV and the outline folder;
   it changes if either of them changes (new images or outlines alter the candidate pools of the GA
   bins).

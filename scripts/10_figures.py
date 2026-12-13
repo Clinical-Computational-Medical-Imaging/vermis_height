@@ -24,7 +24,7 @@ from scipy import stats
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
-from vermis_height.chord import DEFAULT_MAX_AXIS_ANGLE, largest_component_filled, measure_vermis  # noqa: E402
+from vermis_height.chord import MAX_AXIS_ANGLE, largest_component_filled, measure_vermis  # noqa: E402
 from vermis_height.io import load_dicom, load_label_2d, to_gray  # noqa: E402
 from vermis_height.plotting import contour, crop_box, panel_letter, rater_line, save, show_crop, style  # noqa: E402
 from vermis_height.stats import icc, loa_repeated, percent_diff  # noqa: E402
@@ -96,7 +96,7 @@ def draw_measurement(ax, row, dicom_dir, R, L, title=None, half_mm=14):
         ax.set_title(title, fontsize=11)
 
 
-def fig_method(d, dicom_dir, sample_id, R, L, path, max_axis_angle=DEFAULT_MAX_AXIS_ANGLE):
+def fig_method(d, dicom_dir, sample_id, R, L, path, max_axis_angle=MAX_AXIS_ANGLE):
 
     row = d.set_index("sample_id").loc[sample_id].copy()
     row["sample_id"] = sample_id

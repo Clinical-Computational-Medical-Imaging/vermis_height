@@ -38,15 +38,12 @@ def load(args, labels: dict) -> pd.DataFrame:
 
     d = pd.read_csv(args.per_image, dtype={"sample_id": str})
 
-    for path, col in ((args.ssm_csv, "ssm"), (args.ssm50_csv, "ssm50")):
+    if args.ssm_csv is not None:
 
-        if path is None:
-            continue
-
-        s = pd.read_csv(path, dtype={"sample_id": str})
+        s = pd.read_csv(args.ssm_csv, dtype={"sample_id": str})
         s = s[s["success"].astype(str) == "True"]
         value = "vh_ssm_mm" if "vh_ssm_mm" in s.columns else "pair_fitted_mm"
-        d = d.merge(s[["sample_id", value]].rename(columns={value: col}), on="sample_id", how="left")
+        d = d.merge(s[["sample_id", value]].rename(columns={value: "ssm"}), on="sample_id", how="left")
 
     d["raters_mean"] = d[args.raters].mean(axis=1)
 
@@ -54,7 +51,7 @@ def load(args, labels: dict) -> pd.DataFrame:
         d[f"consensus_without_{r}"] = d[[o for o in args.raters if o != r]].mean(axis=1)
         labels[f"consensus_without_{r}"] = f"mean of the other observers (without {labels[r]})"
 
-    need = args.raters + [m for m in ("chord", "chord_manual_seg", "ssm", "ssm50", "parallel", "longest") if m in d] + ["infant", "pma_weeks"]
+    need = args.raters + [m for m in ("chord", "chord_manual_seg", "ssm") if m in d] + ["infant", "pma_weeks"]
     missing = d[need].isna().any(axis=1)
 
     if missing.any():
@@ -69,8 +66,6 @@ def main():
     ap.add_argument("--per-image", required=True, help="per_image.csv of 05_collect_measurements.py")
     ap.add_argument("--raters", nargs="+", default=["rater1", "rater2", "rater3"])
     ap.add_argument("--ssm-csv", default=None, help="07_fit_shape_model.py output (100 landmarks, 15-60)")
-    ap.add_argument("--ssm50-csv", default=None, help="optional second shape model, reported as a variant")
-    ap.add_argument("--axis-dir", default=None, help="folder with chord_axis_<deg>.csv (04_measure_centroid_chord.py)")
     ap.add_argument("--output-dir", required=True)
     args = ap.parse_args()
 
@@ -78,8 +73,7 @@ def main():
 
     L = {r: f"Observer {i}" for i, r in enumerate(R, start=1)}
     L.update({"raters_mean": "Mean of observers", "chord": "Centroid chord", "chord_manual_seg": "Centroid chord (manual seg.)",
-              "ssm": "Shape model (15-60)", "ssm50": "Shape model, second variant", "parallel": "Longest line parallel to axis",
-              "longest": "Longest line within ±20°", "variant": "Centroid chord (axis variant)"})
+              "ssm": "Shape model (15-60)"})
 
     d = load(args, L)
     samples = cluster_samples(d["infant"])
@@ -148,10 +142,11 @@ def main():
         rows.append({"measurements": " + ".join(L[c] for c in cols), "icc_2_1": icc(v)["icc_2_1"], "ci_low": lo, "ci_high": hi})
     T["icc_overall"] = pd.DataFrame(rows)
 
-    # measurement variants vs mean of observers (Sec. 3.3)
+    # each method vs mean of observers, with leave-one-out and the
+    # cluster-bootstrap p of its |error| against the centroid chord
     best = np.abs(percent_diff(d["raters_mean"].to_numpy(float), d["chord"].to_numpy(float)))
     rows = []
-    for v in [c for c in ("chord", "chord_manual_seg", "parallel", "ssm", "ssm50", "longest") if c in d]:
+    for v in [c for c in ("chord", "chord_manual_seg", "ssm") if c in d]:
         a = agree("raters_mean", v)
         row = {k: a[k] for k in ("test", "bias_percent", "bias_ci_low", "bias_ci_high", "loa_lower_percent",
                                  "loa_upper_percent", "mean_abs_diff_percent", "icc_2_1")}
@@ -163,26 +158,7 @@ def main():
             e = np.abs(percent_diff(d["raters_mean"].to_numpy(float), d[v].to_numpy(float)))
             row["p_vs_centroid_chord_cluster"] = boot_p(boot(e - best, np.mean, samples)[2])
         rows.append(row)
-    T["variants"] = pd.DataFrame(rows)
-
-    # axis window sensitivity (Sec. 3.3)
-    if args.axis_dir:
-        rows = []
-        files = sorted(Path(args.axis_dir).glob("chord_axis_*.csv"), key=lambda p: int(p.stem.split("_")[-1]))
-        for f in files:
-            angle = int(f.stem.split("_")[-1])
-            v = pd.read_csv(f, dtype={"sample_id": str})[["sample_id", "height_mm", "pca_angle_deg"]]
-            v = v.rename(columns={"height_mm": "variant", "pca_angle_deg": "free_axis_angle_deg"})
-            m = d.drop(columns=["variant", "free_axis_angle_deg"], errors="ignore").merge(v, on="sample_id")
-            a = agreement(m, "raters_mean", "variant", samples)
-            row = {"axis_limit_deg": angle, "axis_limited_images": int((m["free_axis_angle_deg"].abs() > angle).sum()),
-                   "bias_percent": a["bias_percent"], "loa_lower": a["loa_lower_percent"], "loa_upper": a["loa_upper_percent"],
-                   "mean_abs_diff_percent": a["mean_abs_diff_percent"]}
-            for r in R:
-                c = compare_abs(m, samples, f"consensus_without_{r}", "variant", r)
-                row[f"leave_one_out_{r}"] = f"{c['mean_abs_diff_a_percent']:.1f} vs {c['mean_abs_diff_b_percent']:.1f} (p {fmt_p(c['p_cluster_bootstrap'])})"
-            rows.append(row)
-        T["axis"] = pd.DataFrame(rows)
+    T["methods"] = pd.DataFrame(rows)
 
     # postmenstrual age (Sec. 3.3)
     x = d["pma_weeks"].to_numpy(float)
@@ -287,14 +263,11 @@ def write_summary(path: Path, d, T, L, R, methods):
         "",
         table(T["segmentation"]),
         "",
-        "## Measurement variants vs mean of observers",
+        "## Methods vs mean of observers",
         "",
-        table(T["variants"]),
+        table(T["methods"]),
         "",
     ]
-
-    if "axis" in T:
-        lines += ["## Axis window sensitivity", "", table(T["axis"]), ""]
 
     lines += [
         "## Postmenstrual age", "", table(T["age"]), "",

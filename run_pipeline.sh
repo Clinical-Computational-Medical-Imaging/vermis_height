@@ -4,9 +4,6 @@
 #
 #     ./run_pipeline.sh            all steps
 #     ./run_pipeline.sh 4 5 9      only these steps
-#
-# Set LEGACY=1 to reproduce the paper numbers bit for bit (see README,
-# "Known deviation").
 
 set -euo pipefail
 cd "$(dirname "$0")"
@@ -15,9 +12,6 @@ source configs/paths.sh
 STEPS=("$@")
 [ ${#STEPS[@]} -eq 0 ] && STEPS=(0 1 2 3 4 5 6 7 8 9 10)
 run() { [[ " ${STEPS[*]} " == *" $1 "* ]]; }
-
-LEGACY_FLAG=""
-[ "${LEGACY:-0}" = "1" ] && LEGACY_FLAG="--legacy-reach"
 
 STUDY="$OUT/study_images"
 MODEL_DIR="$nnUNet_results/$DATASET_NAME/nnUNetTrainer__nnUNetPlans__2d"
@@ -46,13 +40,9 @@ if run 3; then
 fi
 
 if run 4; then
-    echo "=== 4: centroid chord on nnU-Net and manual masks, axis-window variants"
-    python scripts/04_measure_centroid_chord.py $LEGACY_FLAG --input "$OUT/seg_nnunet" --output-csv "$OUT/chord_nnunet.csv"
-    python scripts/04_measure_centroid_chord.py $LEGACY_FLAG --input "$STUDY/dicom" --output-csv "$OUT/chord_manual.csv"
-    for angle in 10 20 25 30 33 45 90; do
-        python scripts/04_measure_centroid_chord.py $LEGACY_FLAG --input "$OUT/seg_nnunet" --max-axis-angle "$angle" \
-            --output-csv "$OUT/axis_sensitivity/chord_axis_$angle.csv"
-    done
+    echo "=== 4: centroid chord (axis within ±20° of the vertical) on nnU-Net and manual masks"
+    python scripts/04_measure_centroid_chord.py --input "$OUT/seg_nnunet" --output-csv "$OUT/chord_nnunet.csv"
+    python scripts/04_measure_centroid_chord.py --input "$STUDY/dicom" --output-csv "$OUT/chord_manual.csv"
 fi
 
 if run 5; then
@@ -88,7 +78,7 @@ if run 9; then
     echo "=== 9: statistics"
     # shellcheck disable=SC2086
     python scripts/09_statistics.py --per-image "$OUT/per_image.csv" --raters $RATER_NAMES \
-        --ssm-csv "$OUT/ssm_nnunet.csv" --axis-dir "$OUT/axis_sensitivity" --output-dir "$OUT/statistics"
+        --ssm-csv "$OUT/ssm_nnunet.csv" --output-dir "$OUT/statistics"
 fi
 
 if run 10; then
